@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مخزن فارس | نظام إدارة المخزون والحجوزات والتحويلات</title>
+
+  <!-- Arabic Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f8fafc;
+    }
+    /* Custom scrollbar for tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <section id="login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-brand-900">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="p-6 sm:p-8 bg-slate-50 border-b border-slate-100 text-center">
+        <div class="w-14 h-14 bg-brand-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand-600/30">
+          <i data-lucide="boxes" class="w-8 h-8"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900">مخزن فارس</h1>
+        <p class="text-sm text-slate-500 mt-1">تتبع فوري للمخزون، الحجوزات، وطلبات التحويل</p>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-5">
+        <!-- Mode Badge -->
+        <div class="flex items-center justify-between bg-slate-100 p-3 rounded-xl text-xs">
+          <div class="flex items-center gap-2">
+            <span id="mode-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span id="mode-indicator-text" class="font-bold text-slate-700">الوضع التجريبي (بيانات محاكاة)</span>
+          </div>
+          <button id="toggle-mode-btn" type="button" class="text-brand-600 hover:text-brand-700 font-bold underline">
+            تبديل إلى Firebase
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="login-branch" class="block text-sm font-bold text-slate-700 mb-1.5">الفرع / المخزن</label>
+            <div class="relative">
+              <select id="login-branch" required
+                class="w-full pr-10 pl-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition">
+                <option value="super_admin">المدير العام (كل الفروع والمخزن)</option>
+                <option value="manager_warehouse">المخزن الرئيسي (مخزن)</option>
+                <option value="manager_branch1">فرع حي الأندلس (فرع)</option>
+                <option value="staff">فرع نوفلين (فرع)</option>
+                <option value="manager_branch3">فرع سوق جمعة 1 (فرع)</option>
+                <option value="staff_branch4">فرع سوق جمعة 2 (فرع)</option>
+              </select>
+              <i data-lucide="store" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3"></i>
+            </div>
+          </div>
+          <div>
+            <label for="login-password" class="block text-sm font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+            <div class="relative">
+              <input id="login-password" type="password" required placeholder="اسم الفرع + 12345"
+                class="w-full pr-10 pl-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" />
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3"></i>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">كلمة المرور لكل فرع هي اسم الفرع متبوعاً بـ <span class="font-bold text-slate-700">12345</span> (مثال: <span class="font-bold text-brand-600">نوفلين12345</span> أو <span class="font-bold text-brand-600">حي الأندلس12345</span>)</p>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-md shadow-brand-600/20 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>دخول</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col">
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-brand-600 text-white rounded-xl flex items-center justify-center shadow-sm">
+            <i data-lucide="boxes" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight">مخزن فارس — إدارة المخزون</h2>
+            <div class="flex items-center gap-2 text-[11px] text-slate-500">
+              <span id="header-mode-badge" class="inline-flex items-center gap-1 font-semibold text-amber-600">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                وضع التجربة
+              </span>
+              <span>•</span>
+              <span id="header-branch-name" class="font-semibold text-slate-700">الكل</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Info & Logout -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="hidden sm:flex flex-col items-end">
+            <span id="header-user-name" class="text-sm font-bold text-slate-800">المستخدم</span>
+            <span id="header-user-role" class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-slate-100 text-slate-600">الصلاحية</span>
+          </div>
+          <button id="logout-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">خروج</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto border-t border-slate-100 bg-slate-50/70">
+        <button type="button" data-tab="inventory" class="nav-tab-btn flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-brand-600 text-brand-600 whitespace-nowrap transition">
+          <i data-lucide="package-search" class="w-4 h-4"></i>
+          <span>المخزون والبحث السريع</span>
+        </button>
+        <button type="button" data-tab="transfers" class="nav-tab-btn flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+          <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+          <span>طلبات التحويل</span>
+          <span id="nav-pending-badge" class="hidden bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button id="nav-admin-tab" type="button" data-tab="admin" class="nav-tab-btn flex items-center gap-2 px-4 py-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>لوحة التحكم والإدارة</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+      <!-- ==================== TAB 1: INVENTORY & SEARCH ==================== -->
+      <section id="tab-inventory" class="tab-view space-y-6">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">إجمالي المنتجات</p>
+              <p id="kpi-total-products" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <i data-lucide="shirt" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">إجمالي القطع المتاحة</p>
+              <p id="kpi-total-pieces" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">قطع محجوزة حالياً</p>
+              <p id="kpi-total-reserved" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="bookmark-check" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <!-- Instant Search -->
+            <div class="md:col-span-7 relative">
+              <input id="inv-search" type="text" placeholder="ابحث باسم المنتج أو رقم SKU / الباركود..."
+                class="w-full pr-10 pl-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-3"></i>
+            </div>
+
+            <!-- Branch Filter -->
+            <div class="md:col-span-3">
+              <select id="inv-branch-filter" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="all">كل الفروع والمخزن</option>
+              </select>
+            </div>
+
+            <!-- Size Filter -->
+            <div class="md:col-span-2">
+              <select id="inv-size-filter" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="all">كل المقاسات</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Cards List -->
+        <div id="inventory-grid" class="grid grid-cols-1 gap-5">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: INTER-BRANCH TRANSFERS ==================== -->
+      <section id="tab-transfers" class="tab-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">نظام الطلبات والتحويلات بين الفروع</h2>
+            <p class="text-xs sm:text-sm text-slate-500">متابعة حركة البضاعة والموافقات والتسليم الفوري</p>
+          </div>
+          <button id="open-new-transfer-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>طلب تحويل جديد</span>
+          </button>
+        </div>
+
+        <!-- Sub-tabs for Transfers -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="flex items-center gap-1 p-2 bg-slate-50 border-b border-slate-200 overflow-x-auto">
+            <button type="button" data-transfer-subtab="incoming" class="transfer-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-brand-600 shadow-sm whitespace-nowrap transition">
+              طلبات واردة لفرعي
+            </button>
+            <button type="button" data-transfer-subtab="outgoing" class="transfer-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+              طلبات صادرة من فرعي
+            </button>
+            <button id="transfer-global-log-btn" type="button" data-transfer-subtab="all" class="transfer-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+              سجل كل الطلبات
+            </button>
+          </div>
+
+          <div id="transfers-list" class="divide-y divide-slate-100">
+            <!-- Dynamically rendered by app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ADMIN & MANAGER CONTROL PANEL ==================== -->
+      <section id="tab-admin" class="tab-view hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">لوحة التحكم وإدارة البضاعة</h2>
+            <p id="admin-scope-subtitle" class="text-xs sm:text-sm text-slate-500">إدارة المنتجات، المقاسات، الكميات، والحجوزات</p>
+          </div>
+          <button id="open-add-product-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>إضافة منتج جديد</span>
+          </button>
+        </div>
+
+        <!-- Admin Sub-Navigation -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button type="button" data-admin-subtab="stock" class="admin-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-brand-600 text-white whitespace-nowrap transition">
+            إدارة المخزون والمقاسات
+          </button>
+          <button type="button" data-admin-subtab="reservations" class="admin-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap transition">
+            إدارة الحجوزات النشطة
+          </button>
+          <button id="admin-logs-tab-btn" type="button" data-admin-subtab="logs" class="admin-subtab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 whitespace-nowrap transition">
+            سجل النظام والصلاحيات
+          </button>
+        </div>
+
+        <!-- Admin Dynamic Content Container -->
+        <div id="admin-panel-content" class="space-y-4">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Reserve Item Modal -->
+  <div id="reserve-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="bookmark-plus" class="w-5 h-5 text-amber-600"></i>
+          <span>حجز قطعة من المخزون</span>
+        </h3>
+        <button type="button" class="close-modal-btn text-slate-400 hover:text-slate-600" data-modal="reserve-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="reserve-form" class="p-5 space-y-4">
+        <input type="hidden" id="reserve-product-id" />
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p id="reserve-product-title" class="font-bold text-slate-900 text-sm"></p>
+          <p id="reserve-product-sku" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الفرع / المخزن المصدر</label>
+            <select id="reserve-branch" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">المقاس</label>
+            <select id="reserve-size" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الكمية المطلوبة</label>
+            <input id="reserve-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">لصالح (العميل أو الفرع)</label>
+            <input id="reserve-for" type="text" required placeholder="مثال: عميل أحمد / فرع 2" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <p id="reserve-available-hint" class="text-xs font-semibold text-slate-500"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" class="close-modal-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100" data-modal="reserve-modal">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm">تأكيد الحجز</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Transfer Request Modal -->
+  <div id="transfer-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="truck" class="w-5 h-5 text-brand-600"></i>
+          <span>إنشاء طلب تحويل بضاعة</span>
+        </h3>
+        <button type="button" class="close-modal-btn text-slate-400 hover:text-slate-600" data-modal="transfer-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="transfer-form" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">المنتج</label>
+          <select id="transfer-product-select" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الطلب من (المصدر)</label>
+            <select id="transfer-from-branch" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">إلى (المستلم)</label>
+            <select id="transfer-to-branch" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">المقاس</label>
+            <select id="transfer-size" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الكمية</label>
+            <input id="transfer-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات (اختياري)</label>
+          <input id="transfer-note" type="text" placeholder="مثال: طلب عاجل لعميل منتظر" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <p id="transfer-available-hint" class="text-xs font-semibold text-slate-500"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" class="close-modal-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100" data-modal="transfer-modal">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">تنفيذ التحويل فوراً</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Add / Edit Product Modal -->
+  <div id="product-modal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="product-modal-title" class="font-extrabold text-slate-900">إضافة منتج جديد</h3>
+        <button type="button" class="close-modal-btn text-slate-400 hover:text-slate-600" data-modal="product-modal">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="product-form" class="p-5 space-y-4">
+        <input type="hidden" id="prod-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم المنتج</label>
+            <input id="prod-name" type="text" required placeholder="مثال: جاكيت جلد كلاسيك" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رمز SKU / الباركود</label>
+            <input id="prod-sku" type="text" required placeholder="JKT-204" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الفئة</label>
+            <select id="prod-category" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="ملابس">ملابس</option>
+              <option value="أحذية">أحذية</option>
+              <option value="إكسسوارات">إكسسوارات</option>
+              <option value="حقائب">حقائب</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">السعر الأساسي (د.ل)</label>
+            <input id="prod-price" type="number" min="1" step="0.5" required placeholder="150" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">المقاسات المتوفرة (مفصولة بفاصلة)</label>
+          <input id="prod-sizes" type="text" required value="S, M, L, XL" placeholder="S, M, L, XL أو 40, 41, 42" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">صورة المنتج (اختياري)</label>
+          <div class="flex items-center gap-3">
+            <div id="prod-image-preview" class="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-slate-400">
+              <i data-lucide="image" class="w-6 h-6"></i>
+            </div>
+            <div class="flex-1 space-y-2">
+              <input id="prod-image-file" type="file" accept="image/*" class="block w-full text-xs text-slate-600 file:ml-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer" />
+              <div class="flex items-center gap-2">
+                <input id="prod-image-url" type="url" placeholder="أو ضع رابط الصورة (https://...)" class="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+                <button id="clear-prod-image-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">مسح</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" class="close-modal-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100" data-modal="product-modal">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script type="module">
+/**
+ * ============================================================================
+ * نظام إدارة المخزون والحجوزات والتحويلات بين الفروع والمخزن
+ * Multi-Branch & Warehouse Inventory, Reservation & Transfer System
+ * ============================================================================
+ */
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  addDoc,
+  updateDoc,
+  onSnapshot,
+  runTransaction,
+  serverTimestamp,
+  query,
+  orderBy
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+// ============================================================================
+// 1. إعدادات FIREBASE (ضع مفاتيح مشروعك هنا لتفعيل الربط الفعلي)
+// ============================================================================
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const isFirebaseConfigured = () =>
+  firebaseConfig.apiKey && !firebaseConfig.apiKey.includes("YOUR_API_KEY");
+
+let firebaseApp = null;
+let auth = null;
+let db = null;
+let unsubscribeListeners = [];
+
+// ============================================================================
+// 2. حالة التطبيق (Application State)
+// ============================================================================
+const state = {
+  demoMode: !isFirebaseConfigured(),
+  currentUser: null, // { uid, name, email, role: 'super_admin'|'manager'|'staff', branch_id }
+  activeTab: 'inventory',
+  transferSubTab: 'incoming',
+  adminSubTab: 'stock',
+
+  locations: [
+    { id: 'warehouse', name: 'المخزن الرئيسي', type: 'warehouse' },
+    { id: 'branch_1', name: 'فرع حي الأندلس', type: 'branch' },
+    { id: 'branch_2', name: 'فرع نوفلين', type: 'branch' },
+    { id: 'branch_3', name: 'فرع سوق جمعة 1', type: 'branch' },
+    { id: 'branch_4', name: 'فرع سوق جمعة 2', type: 'branch' }
+  ],
+
+  products: [],
+  requests: [],
+  reservations: [],
+  logs: []
+};
+
+// ============================================================================
+// 3. بيانات تجريبية غنية للاختبار الفوري (Demo / Mock Data)
+// ============================================================================
+const DEMO_USERS = {
+  super_admin: {
+    uid: 'demo-admin-1',
+    name: 'المدير العام',
+    email: 'admin@fares-store.ly',
+    role: 'super_admin',
+    branch_id: 'all'
+  },
+  manager_warehouse: {
+    uid: 'demo-mgr-wh',
+    name: 'المخزن الرئيسي',
+    email: 'warehouse@fares-store.ly',
+    role: 'manager',
+    branch_id: 'warehouse'
+  },
+  manager_branch1: {
+    uid: 'demo-mgr-1',
+    name: 'فرع حي الأندلس',
+    email: 'andalus@fares-store.ly',
+    role: 'manager',
+    branch_id: 'branch_1'
+  },
+  staff: {
+    uid: 'demo-staff-2',
+    name: 'فرع نوفلين',
+    email: 'nofleen@fares-store.ly',
+    role: 'manager',
+    branch_id: 'branch_2'
+  },
+  manager_branch3: {
+    uid: 'demo-mgr-3',
+    name: 'فرع سوق جمعة 1',
+    email: 'souq1@fares-store.ly',
+    role: 'manager',
+    branch_id: 'branch_3'
+  },
+  staff_branch4: {
+    uid: 'demo-staff-4',
+    name: 'فرع سوق جمعة 2',
+    email: 'souq2@fares-store.ly',
+    role: 'manager',
+    branch_id: 'branch_4'
+  }
+};
+
+function seedDemoData() {
+  state.products = [
+    {
+      id: 'prod_1',
+      name: 'جاكيت صوف إيطالي فاخر',
+      sku: 'JKT-1042',
+      category: 'ملابس',
+      price: 380,
+      offer_active: true,
+      offer_price: 295,
+      sizes: ['S', 'M', 'L', 'XL'],
+      icon: 'coat',
+      accent: 'from-slate-700 to-slate-900',
+      stock: {
+        warehouse: { S: 12, M: 18, L: 15, XL: 8 },
+        branch_1: { S: 2, M: 4, L: 1, XL: 0 },
+        branch_2: { S: 3, M: 2, L: 5, XL: 2 },
+        branch_3: { S: 1, M: 3, L: 2, XL: 1 },
+        branch_4: { S: 2, M: 2, L: 1, XL: 2 }
+      }
+    },
+    {
+      id: 'prod_2',
+      name: 'حذاء رياضي جلد طبيعي',
+      sku: 'SHOE-408',
+      category: 'أحذية',
+      price: 260,
+      offer_active: false,
+      offer_price: 260,
+      sizes: ['40', '41', '42', '43', '44'],
+      icon: 'shoe',
+      accent: 'from-blue-600 to-indigo-800',
+      stock: {
+        warehouse: { '40': 10, '41': 14, '42': 9, '43': 11, '44': 6 },
+        branch_1: { '40': 2, '41': 0, '42': 3, '43': 1, '44': 2 },
+        branch_2: { '40': 1, '41': 4, '42': 2, '43': 0, '44': 1 },
+        branch_3: { '40': 2, '41': 2, '42': 1, '43': 3, '44': 0 },
+        branch_4: { '40': 1, '41': 3, '42': 2, '43': 1, '44': 1 }
+      }
+    },
+    {
+      id: 'prod_3',
+      name: 'قميص كتان صيفي سليم فت',
+      sku: 'SHT-219',
+      category: 'ملابس',
+      price: 145,
+      offer_active: true,
+      offer_price: 110,
+      sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+      icon: 'shirt',
+      accent: 'from-emerald-600 to-teal-800',
+      stock: {
+        warehouse: { S: 20, M: 25, L: 22, XL: 15, XXL: 10 },
+        branch_1: { S: 4, M: 6, L: 3, XL: 2, XXL: 1 },
+        branch_2: { S: 5, M: 3, L: 4, XL: 1, XXL: 0 },
+        branch_3: { S: 2, M: 4, L: 3, XL: 2, XXL: 2 },
+        branch_4: { S: 3, M: 2, L: 4, XL: 1, XXL: 1 }
+      }
+    },
+    {
+      id: 'prod_4',
+      name: 'حقيبة ظهر جلدية للعمل والسفر',
+      sku: 'BAG-880',
+      category: 'حقائب',
+      price: 320,
+      offer_active: false,
+      offer_price: 320,
+      sizes: ['Standard'],
+      icon: 'bag',
+      accent: 'from-amber-600 to-orange-800',
+      stock: {
+        warehouse: { Standard: 14 },
+        branch_1: { Standard: 3 },
+        branch_2: { Standard: 2 },
+        branch_3: { Standard: 4 },
+        branch_4: { Standard: 3 }
+      }
+    }
+  ];
+
+  state.reservations = [
+    {
+      id: 'res_1',
+      product_id: 'prod_1',
+      product_name: 'جاكيت صوف إيطالي فاخر',
+      branch_id: 'branch_1',
+      size: 'L',
+      quantity: 1,
+      reserved_for: 'فرع نوفلين',
+      created_by: 'موظف فرع نوفلين',
+      created_at: new Date(Date.now() - 3600 * 1000 * 2).toISOString(),
+      status: 'active'
+    },
+    {
+      id: 'res_2',
+      product_id: 'prod_2',
+      product_name: 'حذاء رياضي جلد طبيعي',
+      branch_id: 'branch_2',
+      size: '42',
+      quantity: 2,
+      reserved_for: 'فرع حي الأندلس',
+      created_by: 'مدير فرع حي الأندلس',
+      created_at: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
+      status: 'active'
+    }
+  ];
+
+  state.requests = [
+    {
+      id: 'req_101',
+      product_id: 'prod_1',
+      product_name: 'جاكيت صوف إيطالي فاخر',
+      sku: 'JKT-1042',
+      from_branch: 'branch_2',
+      to_branch: 'branch_1',
+      size: 'XL',
+      quantity: 3,
+      status: 'Pending',
+      note: 'المقاس نفد من فرع حي الأندلس',
+      created_by: 'مدير فرع حي الأندلس',
+      created_at: new Date(Date.now() - 3600 * 1000 * 1).toISOString()
+    },
+    {
+      id: 'req_102',
+      product_id: 'prod_2',
+      product_name: 'حذاء رياضي جلد طبيعي',
+      sku: 'SHOE-408',
+      from_branch: 'branch_1',
+      to_branch: 'branch_2',
+      size: '40',
+      quantity: 1,
+      status: 'Shipped',
+      note: 'مع المندوب السريع',
+      created_by: 'موظف فرع نوفلين',
+      created_at: new Date(Date.now() - 3600 * 1000 * 4).toISOString()
+    },
+    {
+      id: 'req_103',
+      product_id: 'prod_3',
+      product_name: 'قميص كتان صيفي سليم فت',
+      sku: 'SHT-219',
+      from_branch: 'branch_4',
+      to_branch: 'branch_3',
+      size: 'M',
+      quantity: 5,
+      status: 'Completed',
+      note: 'تعزيز مخزون الموسم',
+      created_by: 'المدير العام',
+      created_at: new Date(Date.now() - 86400 * 1000).toISOString()
+    }
+  ];
+
+  state.logs = [
+    { id: 'log_1', text: 'تم استلام شحنة 5 قطع من قميص كتان صيفي في فرع سوق جمعة 1', actor: 'النظام', time: 'منذ يوم' },
+  ];
+}
+
+// ============================================================================
+// 4. أدوات مساعدة (Helpers)
+// ============================================================================
+const $ = (id) => document.getElementById(id);
+
+function getLocationName(locId) {
+  if (locId === 'all') return 'جميع الفروع والمخزن';
+  const loc = state.locations.find((l) => l.id === locId);
+  return loc ? loc.name : locId;
+}
+
+function getRoleLabel(role) {
+  switch (role) {
+    case 'super_admin': return 'المدير العام';
+    case 'manager': return 'مدير فرع / مخزن';
+    case 'staff': return 'موظف مبيعات';
+    default: return role;
+  }
+}
+
+function showToast(message, type = 'success') {
+  const container = $('toast-container');
+  const colors = {
+    success: 'bg-emerald-600 text-white',
+    error: 'bg-rose-600 text-white',
+    info: 'bg-slate-800 text-white',
+    warning: 'bg-amber-600 text-white'
+  };
+  const toast = document.createElement('div');
+  toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+  toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('opacity-0', 'translate-y-2');
+    setTimeout(() => toast.remove(), 300);
+  }, 3200);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatDate(iso) {
+  if (!iso) return 'الآن';
+  try {
+    const d = typeof iso.toDate === 'function' ? iso.toDate() : new Date(iso);
+    return d.toLocaleString('ar-LY', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return 'الآن';
+  }
+}
+
+function getProductSvg(iconType) {
+  const svgs = {
+    coat: `<svg viewBox="0 0 64 64" class="w-12 h-12 text-white/90" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 12l-10 8 4 12 6-2v22h24V30l6 2 4-12-10-8-6 6h-12l-6-6z"/><path d="M32 18v34"/></svg>`,
+    shoe: `<svg viewBox="0 0 64 64" class="w-12 h-12 text-white/90" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10 42h44v6H10z"/><path d="M12 42V24l10 4 12-8 14 14c4 2 6 4 6 8"/></svg>`,
+    shirt: `<svg viewBox="0 0 64 64" class="w-12 h-12 text-white/90" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 12l-12 8 6 10 6-3v25h20V27l6 3 6-10-12-8c-3 4-17 4-20 0z"/></svg>`,
+    bag: `<svg viewBox="0 0 64 64" class="w-12 h-12 text-white/90" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="14" y="20" width="36" height="32" rx="6"/><path d="M24 20v-4a8 8 0 0116 0v4"/><path d="M14 32h36"/></svg>`
+  };
+  return svgs[iconType] || svgs.shirt;
+}
+
+function refreshIcons() {
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+function addLog(text) {
+  const actor = state.currentUser ? state.currentUser.name : 'النظام';
+  state.logs.unshift({
+    id: 'log_' + Date.now(),
+    text,
+    actor,
+    time: 'الآن'
+  });
+}
+
+// ============================================================================
+// 5. التهيئة والمصادقة (Init & Auth)
+// ============================================================================
+function initFirebaseIfNeeded() {
+  if (!isFirebaseConfigured()) {
+    state.demoMode = true;
+    return false;
+  }
+  if (!firebaseApp) {
+    try {
+      firebaseApp = initializeApp(firebaseConfig);
+      auth = getAuth(firebaseApp);
+      db = getFirestore(firebaseApp);
+      return true;
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      showToast('تعذر الاتصال بـ Firebase، تم التحويل للوضع التجريبي', 'warning');
+      state.demoMode = true;
+      return false;
+    }
+  }
+  return true;
+}
+
+function updateModeUI() {
+  const dot = $('mode-indicator-dot');
+  const text = $('mode-indicator-text');
+  const btn = $('toggle-mode-btn');
+  const headerBadge = $('header-mode-badge');
+
+  if (state.demoMode) {
+    dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+    text.textContent = 'الوضع التجريبي (بيانات محاكاة)';
+    btn.textContent = 'تبديل إلى Firebase';
+    headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> وضع التجربة`;
+    headerBadge.className = 'inline-flex items-center gap-1 font-semibold text-amber-600';
+  } else {
+    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+    text.textContent = 'متصل بقاعدة بيانات Firebase';
+    btn.textContent = 'تبديل للوضع التجريبي';
+    headerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> متصل بـ Firebase`;
+    headerBadge.className = 'inline-flex items-center gap-1 font-semibold text-emerald-600';
+  }
+}
+
+function loginAsUser(userObj) {
+  state.currentUser = userObj;
+  $('login-screen').classList.add('hidden');
+  $('app-shell').classList.remove('hidden');
+
+  $('header-user-name').textContent = userObj.name;
+  $('header-user-role').textContent = getRoleLabel(userObj.role);
+  $('header-branch-name').textContent = getLocationName(userObj.branch_id);
+
+  // RBAC: Every branch & warehouse can edit its own stock; super_admin controls everything + logs
+  const adminTabBtn = $('nav-admin-tab');
+  const adminLogsBtn = $('admin-logs-tab-btn');
+  const addProdBtn = $('open-add-product-btn');
+  const globalLogBtn = $('transfer-global-log-btn');
+  adminTabBtn.classList.remove('hidden');
+
+  if (userObj.role === 'super_admin') {
+    adminLogsBtn.classList.remove('hidden');
+    addProdBtn.classList.remove('hidden');
+    globalLogBtn.classList.remove('hidden');
+    $('admin-scope-subtitle').textContent = 'صلاحية المدير العام: تحكم كامل بجميع الفروع والمخزن والمنتجات وسجل الطلبات';
+  } else {
+    adminLogsBtn.classList.add('hidden');
+    addProdBtn.classList.add('hidden');
+    globalLogBtn.classList.add('hidden');
+    if (state.transferSubTab === 'all') state.transferSubTab = 'incoming';
+    $('admin-scope-subtitle').textContent = `تعديل الكميات مقتصر على (${getLocationName(userObj.branch_id)}) فقط`;
+  }
+
+  populateFilterDropdowns();
+  switchTab('inventory');
+  renderAll();
+  showToast(`مرحباً بك، ${userObj.name}`, 'success');
+}
+
+function subscribeFirestoreRealtime() {
+  unsubscribeListeners.forEach((unsub) => unsub());
+  unsubscribeListeners = [];
+
+  if (!db) return;
+
+  // Locations
+  unsubscribeListeners.push(
+    onSnapshot(collection(db, 'locations'), (snap) => {
+      if (!snap.empty) {
+        state.locations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        populateFilterDropdowns();
+        renderAll();
+      }
+    })
+  );
+
+  // Products
+  unsubscribeListeners.push(
+    onSnapshot(collection(db, 'products'), (snap) => {
+      state.products = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      populateFilterDropdowns();
+      renderAll();
+    })
+  );
+
+  // Requests
+  const reqQ = query(collection(db, 'requests'), orderBy('created_at', 'desc'));
+  unsubscribeListeners.push(
+    onSnapshot(reqQ, (snap) => {
+      state.requests = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAll();
+    })
+  );
+
+  // Reservations
+  unsubscribeListeners.push(
+    onSnapshot(collection(db, 'reservations'), (snap) => {
+      state.reservations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderAll();
+    })
+  );
+}
+
+async function handleLogout() {
+  unsubscribeListeners.forEach((unsub) => unsub());
+  unsubscribeListeners = [];
+  if (!state.demoMode && auth) {
+    try {
+      await signOut(auth);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  state.currentUser = null;
+  $('app-shell').classList.add('hidden');
+  $('login-screen').classList.remove('hidden');
+  showToast('تم تسجيل الخروج بنجاح', 'info');
+}
+
+// ============================================================================
+// 6. العرض والتحديث (Rendering Engine)
+// ============================================================================
+function populateFilterDropdowns() {
+  const branchSelect = $('inv-branch-filter');
+  const prevBranch = branchSelect.value || 'all';
+  branchSelect.innerHTML = `<option value="all">كل الفروع والمخزن</option>` +
+    state.locations.map((l) => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
+  branchSelect.value = prevBranch;
+
+  const sizeSet = new Set();
+  state.products.forEach((p) => (p.sizes || []).forEach((s) => sizeSet.add(s)));
+  const sizeSelect = $('inv-size-filter');
+  const prevSize = sizeSelect.value || 'all';
+  sizeSelect.innerHTML = `<option value="all">كل المقاسات</option>` +
+    Array.from(sizeSet).map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  sizeSelect.value = prevSize;
+}
+
+function renderAll() {
+  if (!state.currentUser) return;
+  renderKPIs();
+  renderInventory();
+  renderTransfers();
+  renderAdminPanel();
+  refreshIcons();
+}
+
+function renderKPIs() {
+  let totalPieces = 0;
+  state.products.forEach((p) => {
+    Object.values(p.stock || {}).forEach((branchStock) => {
+      Object.values(branchStock || {}).forEach((qty) => {
+        totalPieces += Number(qty || 0);
+      });
+    });
+  });
+
+  const activeReservations = state.reservations.filter((r) => r.status === 'active');
+  const reservedPieces = activeReservations.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
+
+  $('kpi-total-products').textContent = state.products.length;
+  $('kpi-total-pieces').textContent = totalPieces;
+  $('kpi-total-reserved').textContent = reservedPieces;
+
+  // Pending incoming badge
+  const u = state.currentUser;
+  const incomingPending = state.requests.filter((r) =>
+    r.status === 'Pending' && (u.role === 'super_admin' || r.from_branch === u.branch_id)
+  ).length;
+  const badge = $('nav-pending-badge');
+  if (incomingPending > 0) {
+    badge.textContent = incomingPending;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function renderInventory() {
+  const search = ($('inv-search').value || '').trim().toLowerCase();
+  const branchFilter = $('inv-branch-filter').value;
+  const sizeFilter = $('inv-size-filter').value;
+
+  const filtered = state.products.filter((p) => {
+    const matchesSearch = !search ||
+      p.name.toLowerCase().includes(search) ||
+      p.sku.toLowerCase().includes(search);
+    if (!matchesSearch) return false;
+    if (sizeFilter !== 'all' && !(p.sizes || []).includes(sizeFilter)) return false;
+
+    if (branchFilter !== 'all') {
+      const bStock = (p.stock && p.stock[branchFilter]) || {};
+      const hasQty = sizeFilter === 'all'
+        ? Object.values(bStock).some((q) => Number(q) > 0)
+        : Number(bStock[sizeFilter] || 0) > 0;
+      if (!hasQty) return false;
+    }
+    return true;
+  });
+
+  const grid = $('inventory-grid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+        <i data-lucide="package-x" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+        <p class="font-bold text-slate-700">لا توجد منتجات مطابقة لخيارات البحث</p>
+        <p class="text-xs text-slate-500 mt-1">جرب تغيير الفلتر أو البحث برمز SKU آخر</p>
+      </div>`;
+    return;
+  }
+
+  const visibleLocations = branchFilter === 'all'
+    ? state.locations
+    : state.locations.filter((l) => l.id === branchFilter);
+
+  grid.innerHTML = filtered.map((p) => {
+    const activeRes = state.reservations.filter((r) => r.product_id === p.id && r.status === 'active');
+
+    return `
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden hover:border-brand-300 transition">
+        <div class="p-4 sm:p-5 flex flex-col lg:flex-row gap-5">
+          <!-- Product Header & Price -->
+          <div class="flex items-start gap-4 lg:w-80 shrink-0">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-br ${p.accent || 'from-slate-700 to-slate-900'} flex items-center justify-center shrink-0 shadow-sm relative overflow-hidden">
+              ${p.image
+                ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />`
+                : getProductSvg(p.icon)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 mb-1">${escapeHtml(p.category)}</span>
+              <h3 class="font-extrabold text-slate-900 text-base leading-snug">${escapeHtml(p.name)}</h3>
+              <p class="text-xs text-slate-500 font-mono mt-0.5">SKU: ${escapeHtml(p.sku)}</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span class="text-lg font-extrabold text-slate-900">${p.price} د.ل</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stock Breakdown Matrix -->
+          <div class="flex-1 overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 border-y border-slate-200">
+                  <th class="py-2 px-3 text-right font-bold">الموقع / الفرع</th>
+                  ${(p.sizes || []).map((s) => `<th class="py-2 px-2.5 text-center font-bold">${escapeHtml(s)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${visibleLocations.map((loc) => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="py-2 px-3 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(loc.name)}</td>
+                    ${(p.sizes || []).map((s) => {
+                      const qty = Number((p.stock && p.stock[loc.id] && p.stock[loc.id][s]) || 0);
+                      const badgeCls = qty === 0
+                        ? 'bg-rose-50 text-rose-500 border-rose-100'
+                        : qty <= 2
+                          ? 'bg-amber-50 text-amber-700 border-amber-200'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                      return `<td class="py-1.5 px-2 text-center">
+                        <span class="inline-block min-w-[28px] px-1.5 py-0.5 rounded-md border font-bold ${badgeCls}">${qty}</span>
+                      </td>`;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+
+            <!-- Active Reservations Indicator -->
+            ${activeRes.length > 0 ? `
+              <div class="mt-3 bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 space-y-1">
+                ${activeRes.map((r) => `
+                  <div class="flex items-center gap-2 text-xs text-amber-900 font-semibold">
+                    <i data-lucide="bookmark" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                    <span>محجوز: <strong>${r.quantity}</strong> قطعة مقاس <strong>${escapeHtml(r.size)}</strong> من (${escapeHtml(getLocationName(r.branch_id))}) لصالح <strong>${escapeHtml(r.reserved_for)}</strong></span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="flex sm:flex-row lg:flex-col justify-end gap-2 lg:w-44 shrink-0 border-t lg:border-t-0 lg:border-r border-slate-100 pt-3 lg:pt-0 lg:pr-4">
+            <button type="button" data-action="open-reserve" data-id="${p.id}"
+              class="flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+              <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+              <span>حجز قطعة</span>
+            </button>
+            <button type="button" data-action="open-transfer" data-id="${p.id}"
+              class="flex-1 lg:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-bold transition">
+              <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+              <span>طلب من فرع آخر</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderTransfers() {
+  const u = state.currentUser;
+  const sub = state.transferSubTab;
+
+  const filtered = state.requests.filter((r) => {
+    if (sub === 'incoming') {
+      return u.role === 'super_admin' ? r.status !== 'Completed' && r.status !== 'Rejected' : r.from_branch === u.branch_id;
+    }
+    if (sub === 'outgoing') {
+      return u.role === 'super_admin' ? true : r.to_branch === u.branch_id;
+    }
+    return true;
+  });
+
+  const container = $('transfers-list');
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="p-10 text-center">
+        <i data-lucide="inbox" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
+        <p class="text-sm font-bold text-slate-600">لا توجد طلبات تحويل في هذا القسم حالياً</p>
+      </div>`;
+    return;
+  }
+
+  const statusMeta = {
+    Pending: { label: 'قيد الانتظار', cls: 'bg-amber-100 text-amber-800' },
+    Approved: { label: 'تمت الموافقة', cls: 'bg-blue-100 text-blue-800' },
+    Shipped: { label: 'تم الشحن بالطريق', cls: 'bg-purple-100 text-purple-800' },
+    Completed: { label: 'تم الاستلام', cls: 'bg-emerald-100 text-emerald-800' },
+    Rejected: { label: 'مرفوض', cls: 'bg-rose-100 text-rose-800' }
+  };
+
+  container.innerHTML = filtered.map((r) => {
+    const meta = statusMeta[r.status] || statusMeta.Pending;
+    const canManageSource = u.role === 'super_admin' || (u.role === 'manager' && u.branch_id === r.from_branch);
+    const canConfirmReceipt = u.role === 'super_admin' || u.branch_id === r.to_branch;
+
+    return `
+      <div class="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/60 transition">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full ${meta.cls}">${meta.label}</span>
+            <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(r.product_name)}</h4>
+            <span class="text-xs font-mono text-slate-500">(${escapeHtml(r.sku)})</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <span>المقاس: <strong class="text-slate-900">${escapeHtml(r.size)}</strong></span>
+            <span>•</span>
+            <span>الكمية: <strong class="text-slate-900">${r.quantity}</strong></span>
+            <span>•</span>
+            <span>من: <strong class="text-brand-700">${escapeHtml(getLocationName(r.from_branch))}</strong></span>
+            <span>←</span>
+            <span>إلى: <strong class="text-emerald-700">${escapeHtml(getLocationName(r.to_branch))}</strong></span>
+          </div>
+          ${r.note ? `<p class="text-xs text-slate-500">ملاحظة: ${escapeHtml(r.note)}</p>` : ''}
+          <p class="text-[11px] text-slate-400">بواسطة: ${escapeHtml(r.created_by)} • ${formatDate(r.created_at)}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          ${r.status === 'Pending' && canManageSource ? `
+            <button type="button" data-action="req-status" data-id="${r.id}" data-status="Approved"
+              class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">موافقة</button>
+            <button type="button" data-action="req-status" data-id="${r.id}" data-status="Rejected"
+              class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">رفض</button>
+          ` : ''}
+
+          ${r.status === 'Approved' && canManageSource ? `
+            <button type="button" data-action="req-status" data-id="${r.id}" data-status="Shipped"
+              class="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition">تأكيد الشحن</button>
+          ` : ''}
+
+          ${r.status === 'Shipped' && canConfirmReceipt ? `
+            <button type="button" data-action="req-complete" data-id="${r.id}"
+              class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">تأكيد الاستلام (تحديث المخزون)</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAdminPanel() {
+  const u = state.currentUser;
+  if (!u || u.role === 'staff') return;
+
+  const container = $('admin-panel-content');
+  const sub = state.adminSubTab;
+
+  if (sub === 'stock') {
+    const editableLocations = u.role === 'super_admin'
+      ? state.locations
+      : state.locations.filter((l) => l.id === u.branch_id);
+
+    container.innerHTML = state.products.map((p) => `
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-3">
+            ${p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0" />` : ''}
+            <div>
+              <h3 class="font-extrabold text-slate-900">${escapeHtml(p.name)} <span class="text-xs font-mono text-slate-500">(${escapeHtml(p.sku)})</span></h3>
+              <p class="text-xs text-slate-500">السعر الأساسي: ${p.price} د.ل • الفئة: ${escapeHtml(p.category)}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            ${u.role === 'super_admin' ? `
+              <button type="button" data-action="edit-product" data-id="${p.id}" class="px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-bold flex items-center gap-1">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>تعديل المنتج</span>
+              </button>
+            ` : ''}
+            ${u.role === 'super_admin' ? `
+              <input id="new-size-${p.id}" type="text" placeholder="مقاس جديد (XXL)" class="w-32 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-500" />
+              <button type="button" data-action="add-size" data-id="${p.id}" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">+ مقاس</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- Size Chips with Remove -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-bold text-slate-500 ml-1">المقاسات:</span>
+          ${(p.sizes || []).map((s) => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">
+              ${escapeHtml(s)}
+              ${u.role === 'super_admin' ? `<button type="button" data-action="remove-size" data-id="${p.id}" data-size="${escapeHtml(s)}" class="text-rose-500 hover:text-rose-700" title="حذف المقاس">×</button>` : ''}
+            </span>
+          `).join('')}
+        </div>
+
+        <!-- Editable Stock Grid -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="bg-slate-50 text-slate-600">
+                <th class="py-2 px-3 text-right font-bold">الفرع / المخزن</th>
+                ${(p.sizes || []).map((s) => `<th class="py-2 px-2 text-center font-bold">${escapeHtml(s)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${editableLocations.map((loc) => `
+                <tr>
+                  <td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(loc.name)}</td>
+                  ${(p.sizes || []).map((s) => {
+                    const val = Number((p.stock && p.stock[loc.id] && p.stock[loc.id][s]) || 0);
+                    return `
+                      <td class="py-2 px-1.5 text-center">
+                        <input type="number" min="0" value="${val}"
+                          data-stock-input="true" data-product="${p.id}" data-branch="${loc.id}" data-size="${escapeHtml(s)}"
+                          class="w-16 text-center py-1 bg-slate-50 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-brand-500 outline-none" />
+                      </td>`;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `).join('');
+  } else if (sub === 'reservations') {
+    const activeRes = state.reservations.filter((r) => r.status === 'active');
+    if (activeRes.length === 0) {
+      container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-bold text-slate-500">لا توجد حجوزات نشطة حالياً</div>`;
+      return;
+    }
+    container.innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 shadow-sm">
+        ${activeRes.map((r) => `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(r.product_name)}</h4>
+              <p class="text-xs text-slate-600 mt-0.5">
+                الكمية: <strong>${r.quantity}</strong> • المقاس: <strong>${escapeHtml(r.size)}</strong> • من: <strong>${escapeHtml(getLocationName(r.branch_id))}</strong>
+              </p>
+              <p class="text-xs text-amber-700 font-semibold mt-0.5">محجوز لصالح: ${escapeHtml(r.reserved_for)} (${formatDate(r.created_at)})</p>
+            </div>
+            <button type="button" data-action="release-reservation" data-id="${r.id}"
+              class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition shrink-0">
+              إلغاء الحجز وإرجاع للمخزون
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else if (sub === 'logs') {
+    container.innerHTML = `
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <h4 class="font-extrabold text-slate-900 text-sm">الفروع والمخازن المسجلة</h4>
+          <div class="space-y-2">
+            ${state.locations.map((l) => `
+              <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl text-xs font-bold">
+                <span>${escapeHtml(l.name)}</span>
+                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">${l.type === 'warehouse' ? 'مخزن' : 'فرع'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <h4 class="font-extrabold text-slate-900 text-sm">سجل النشاطات الأخيرة</h4>
+          <div class="space-y-2 max-h-72 overflow-y-auto">
+            ${state.logs.map((log) => `
+              <div class="p-2.5 bg-slate-50 rounded-xl text-xs">
+                <p class="font-bold text-slate-800">${escapeHtml(log.text)}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(log.actor)} • ${escapeHtml(log.time)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// ============================================================================
+// 7. العمليات المنطقية وتحديث البيانات (Mutations & Atomic Transactions)
+// ============================================================================
+function openReserveModal(productId) {
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+
+  $('reserve-product-id').value = prod.id;
+  $('reserve-product-title').textContent = prod.name;
+  $('reserve-product-sku').textContent = `SKU: ${prod.sku}`;
+
+  $('reserve-branch').innerHTML = state.locations.map((l) => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
+  $('reserve-size').innerHTML = (prod.sizes || []).map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  $('reserve-qty').value = 1;
+  $('reserve-for').value = '';
+
+  updateReserveHint();
+  $('reserve-modal').classList.remove('hidden');
+}
+
+function updateReserveHint() {
+  const prod = state.products.find((p) => p.id === $('reserve-product-id').value);
+  if (!prod) return;
+  const b = $('reserve-branch').value;
+  const s = $('reserve-size').value;
+  const avail = Number((prod.stock && prod.stock[b] && prod.stock[b][s]) || 0);
+  $('reserve-available-hint').textContent = `الكمية المتاحة حالياً في ${getLocationName(b)} مقاس (${s}): ${avail} قطعة`;
+}
+
+async function submitReservation(e) {
+  e.preventDefault();
+  const productId = $('reserve-product-id').value;
+  const branchId = $('reserve-branch').value;
+  const size = $('reserve-size').value;
+  const qty = parseInt($('reserve-qty').value, 10);
+  const reservedFor = $('reserve-for').value.trim();
+
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod || qty <= 0) return;
+
+  const currentQty = Number((prod.stock && prod.stock[branchId] && prod.stock[branchId][size]) || 0);
+  if (currentQty < qty) {
+    showToast(`الكمية المطلوبة (${qty}) غير متوفرة! المتاح: ${currentQty}`, 'error');
+    return;
+  }
+
+  if (state.demoMode) {
+    prod.stock[branchId][size] = currentQty - qty;
+    state.reservations.unshift({
+      id: 'res_' + Date.now(),
+      product_id: prod.id,
+      product_name: prod.name,
+      branch_id: branchId,
+      size,
+      quantity: qty,
+      reserved_for: reservedFor,
+      created_by: state.currentUser.name,
+      created_at: new Date().toISOString(),
+      status: 'active'
+    });
+    addLog(`حجز ${qty} قطعة من ${prod.name} (${size}) لصالح ${reservedFor}`);
+    $('reserve-modal').classList.add('hidden');
+    renderAll();
+    showToast('تم تأكيد الحجز وخصم الكمية من المتاح', 'success');
+  } else {
+    try {
+      await runTransaction(db, async (tx) => {
+        const pRef = doc(db, 'products', productId);
+        const pSnap = await tx.get(pRef);
+        if (!pSnap.exists()) throw new Error('المنتج غير موجود');
+        const stock = pSnap.data().stock || {};
+        const avail = Number((stock[branchId] && stock[branchId][size]) || 0);
+        if (avail < qty) throw new Error('الكمية غير متوفرة');
+        stock[branchId][size] = avail - qty;
+        tx.update(pRef, { stock });
+      });
+      await addDoc(collection(db, 'reservations'), {
+        product_id: prod.id,
+        product_name: prod.name,
+        branch_id: branchId,
+        size,
+        quantity: qty,
+        reserved_for: reservedFor,
+        created_by: state.currentUser.name,
+        created_at: serverTimestamp(),
+        status: 'active'
+      });
+      $('reserve-modal').classList.add('hidden');
+      showToast('تم تأكيد الحجز في قاعدة البيانات', 'success');
+    } catch (err) {
+      showToast(err.message || 'فشل الحجز', 'error');
+    }
+  }
+}
+
+async function releaseReservation(resId) {
+  const res = state.reservations.find((r) => r.id === resId);
+  if (!res || res.status !== 'active') return;
+
+  if (state.demoMode) {
+    const prod = state.products.find((p) => p.id === res.product_id);
+    if (prod) {
+      if (!prod.stock[res.branch_id]) prod.stock[res.branch_id] = {};
+      prod.stock[res.branch_id][res.size] = Number(prod.stock[res.branch_id][res.size] || 0) + Number(res.quantity);
+    }
+    res.status = 'released';
+    addLog(`إلغاء حجز ${res.quantity} قطعة (${res.product_name}) وإرجاعها للمخزون`);
+    renderAll();
+    showToast('تم إلغاء الحجز وإرجاع القطع للمخزون المتاح', 'success');
+  } else {
+    try {
+      await runTransaction(db, async (tx) => {
+        const pRef = doc(db, 'products', res.product_id);
+        const rRef = doc(db, 'reservations', resId);
+        const pSnap = await tx.get(pRef);
+        if (pSnap.exists()) {
+          const stock = pSnap.data().stock || {};
+          if (!stock[res.branch_id]) stock[res.branch_id] = {};
+          stock[res.branch_id][res.size] = Number(stock[res.branch_id][res.size] || 0) + Number(res.quantity);
+          tx.update(pRef, { stock });
+        }
+        tx.update(rRef, { status: 'released' });
+      });
+      showToast('تم تحرير الحجز وإرجاع المخزون', 'success');
+    } catch (err) {
+      showToast('تعذر إلغاء الحجز', 'error');
+    }
+  }
+}
+
+function openTransferModal(preselectedProductId = null) {
+  if (state.products.length === 0) {
+    showToast('لا توجد منتجات متاحة للتحويل', 'warning');
+    return;
+  }
+  $('transfer-product-select').innerHTML = state.products.map((p) =>
+    `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.sku)})</option>`
+  ).join('');
+  if (preselectedProductId) $('transfer-product-select').value = preselectedProductId;
+
+  const locOptions = state.locations.map((l) => `<option value="${l.id}">${escapeHtml(l.name)}</option>`).join('');
+  $('transfer-from-branch').innerHTML = locOptions;
+  $('transfer-to-branch').innerHTML = locOptions;
+
+  const userBranch = state.currentUser.branch_id;
+  if (userBranch && userBranch !== 'all') {
+    $('transfer-to-branch').value = userBranch;
+    $('transfer-from-branch').value = userBranch === 'branch_1' ? 'branch_2' : 'branch_1';
+  } else {
+    $('transfer-from-branch').value = 'branch_2';
+    $('transfer-to-branch').value = 'branch_1';
+  }
+
+  syncTransferSizes();
+  $('transfer-qty').value = 1;
+  $('transfer-note').value = '';
+  $('transfer-modal').classList.remove('hidden');
+}
+
+function syncTransferSizes() {
+  const prod = state.products.find((p) => p.id === $('transfer-product-select').value);
+  if (!prod) return;
+  $('transfer-size').innerHTML = (prod.sizes || []).map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  updateTransferHint();
+}
+
+function updateTransferHint() {
+  const prod = state.products.find((p) => p.id === $('transfer-product-select').value);
+  if (!prod) return;
+  const fromB = $('transfer-from-branch').value;
+  const size = $('transfer-size').value;
+  const avail = Number((prod.stock && prod.stock[fromB] && prod.stock[fromB][size]) || 0);
+  $('transfer-available-hint').textContent = `المتاح في المصدر (${getLocationName(fromB)}) مقاس ${size}: ${avail} قطعة`;
+}
+
+async function submitTransferRequest(e) {
+  e.preventDefault();
+  const productId = $('transfer-product-select').value;
+  const fromBranch = $('transfer-from-branch').value;
+  const toBranch = $('transfer-to-branch').value;
+  const size = $('transfer-size').value;
+  const qty = parseInt($('transfer-qty').value, 10);
+  const note = $('transfer-note').value.trim();
+
+  if (fromBranch === toBranch) {
+    showToast('لا يمكن أن يكون المصدر والمستلم نفس الفرع', 'error');
+    return;
+  }
+
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+
+  const avail = Number((prod.stock && prod.stock[fromBranch] && prod.stock[fromBranch][size]) || 0);
+  if (avail < qty) {
+    showToast(`الكمية غير متوفرة في المصدر (المتاح: ${avail})`, 'error');
+    return;
+  }
+
+  const payload = {
+    product_id: prod.id,
+    product_name: prod.name,
+    sku: prod.sku,
+    from_branch: fromBranch,
+    to_branch: toBranch,
+    size,
+    quantity: qty,
+    status: 'Completed',
+    note,
+    created_by: state.currentUser.name
+  };
+
+  if (state.demoMode) {
+    prod.stock[fromBranch][size] = avail - qty;
+    if (!prod.stock[toBranch]) prod.stock[toBranch] = {};
+    prod.stock[toBranch][size] = Number(prod.stock[toBranch][size] || 0) + qty;
+    state.requests.unshift({
+      id: 'req_' + Date.now(),
+      ...payload,
+      created_at: new Date().toISOString()
+    });
+    addLog(`تحويل فوري لـ ${qty} قطعة من ${prod.name} (${getLocationName(fromBranch)} ← ${getLocationName(toBranch)})`);
+    $('transfer-modal').classList.add('hidden');
+    renderAll();
+    showToast('تم تنفيذ التحويل وتحديث المخزون فوراً', 'success');
+  } else {
+    try {
+      await runTransaction(db, async (tx) => {
+        const prodRef = doc(db, 'products', prod.id);
+        const prodSnap = await tx.get(prodRef);
+        if (!prodSnap.exists()) throw new Error('المنتج غير موجود');
+        const stock = prodSnap.data().stock || {};
+        const fromAvail = Number((stock[fromBranch] && stock[fromBranch][size]) || 0);
+        if (fromAvail < qty) throw new Error('الكمية غير متوفرة في المصدر');
+        stock[fromBranch][size] = fromAvail - qty;
+        if (!stock[toBranch]) stock[toBranch] = {};
+        stock[toBranch][size] = Number(stock[toBranch][size] || 0) + qty;
+        tx.update(prodRef, { stock });
+      });
+      await addDoc(collection(db, 'requests'), {
+        ...payload,
+        created_at: serverTimestamp()
+      });
+      $('transfer-modal').classList.add('hidden');
+      showToast('تم تنفيذ التحويل وتحديث المخزون فوراً', 'success');
+    } catch (err) {
+      showToast(err.message || 'حدث خطأ أثناء تنفيذ التحويل', 'error');
+    }
+  }
+}
+
+async function updateRequestStatus(reqId, newStatus) {
+  const req = state.requests.find((r) => r.id === reqId);
+  if (!req) return;
+
+  if (state.demoMode) {
+    req.status = newStatus;
+    addLog(`تحديث حالة طلب ${req.product_name} إلى ${newStatus}`);
+    renderAll();
+    showToast('تم تحديث حالة الطلب', 'info');
+  } else {
+    try {
+      await updateDoc(doc(db, 'requests', reqId), { status: newStatus });
+      showToast('تم تحديث حالة الطلب', 'info');
+    } catch (err) {
+      showToast('تعذر تحديث حالة الطلب', 'error');
+    }
+  }
+}
+
+/**
+ * إتمام الاستلام وتحديث المخزون ذرياً (Atomic Transaction)
+ */
+async function completeTransferRequest(reqId) {
+  const req = state.requests.find((r) => r.id === reqId);
+  if (!req || req.status === 'Completed') return;
+
+  if (state.demoMode) {
+    const prod = state.products.find((p) => p.id === req.product_id);
+    if (!prod) return;
+    const fromQty = Number((prod.stock[req.from_branch] && prod.stock[req.from_branch][req.size]) || 0);
+    if (fromQty < req.quantity) {
+      showToast(`خطأ: رصيد المصدر الحالي (${fromQty}) أقل من الكمية المطلوبة (${req.quantity})`, 'error');
+      return;
+    }
+    prod.stock[req.from_branch][req.size] = fromQty - req.quantity;
+    if (!prod.stock[req.to_branch]) prod.stock[req.to_branch] = {};
+    prod.stock[req.to_branch][req.size] = Number(prod.stock[req.to_branch][req.size] || 0) + req.quantity;
+    req.status = 'Completed';
+    addLog(`اكتمال تحويل ${req.quantity} قطعة (${req.product_name}) إلى ${getLocationName(req.to_branch)}`);
+    renderAll();
+    showToast('تم تأكيد الاستلام وتحديث المخزون بين الفرعين بنجاح', 'success');
+  } else {
+    try {
+      await runTransaction(db, async (tx) => {
+        const reqRef = doc(db, 'requests', reqId);
+        const prodRef = doc(db, 'products', req.product_id);
+        const [reqSnap, prodSnap] = await Promise.all([tx.get(reqRef), tx.get(prodRef)]);
+        if (!reqSnap.exists() || !prodSnap.exists()) throw new Error('البيانات غير موجودة');
+        if (reqSnap.data().status === 'Completed') throw new Error('الطلب مكتمل مسبقاً');
+
+        const stock = prodSnap.data().stock || {};
+        const fromAvail = Number((stock[req.from_branch] && stock[req.from_branch][req.size]) || 0);
+        if (fromAvail < req.quantity) throw new Error('الرصيد غير كافٍ في الفرع المرسل');
+
+        stock[req.from_branch][req.size] = fromAvail - req.quantity;
+        if (!stock[req.to_branch]) stock[req.to_branch] = {};
+        stock[req.to_branch][req.size] = Number(stock[req.to_branch][req.size] || 0) + Number(req.quantity);
+
+        tx.update(prodRef, { stock });
+        tx.update(reqRef, { status: 'Completed' });
+      });
+      showToast('تم تأكيد الاستلام وتحديث المخزون ذرياً', 'success');
+    } catch (err) {
+      showToast(err.message || 'فشل إتمام العملية', 'error');
+    }
+  }
+}
+
+async function updateStockCell(productId, branchId, size, newVal) {
+  const qty = Math.max(0, parseInt(newVal, 10) || 0);
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+
+  if (state.demoMode) {
+    if (!prod.stock[branchId]) prod.stock[branchId] = {};
+    prod.stock[branchId][size] = qty;
+    renderKPIs();
+    renderInventory();
+    showToast(`تم تحديث مخزون ${getLocationName(branchId)} (${size}) إلى ${qty}`, 'success');
+  } else {
+    try {
+      await updateDoc(doc(db, 'products', productId), {
+        [`stock.${branchId}.${size}`]: qty
+      });
+      showToast('تم حفظ الكمية الجديدة', 'success');
+    } catch (err) {
+      showToast('فشل تحديث المخزون', 'error');
+    }
+  }
+}
+
+async function addDynamicSize(productId) {
+  const input = $(`new-size-${productId}`);
+  const newSize = (input.value || '').trim();
+  if (!newSize) return;
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+  if ((prod.sizes || []).includes(newSize)) {
+    showToast('المقاس موجود مسبقاً', 'warning');
+    return;
+  }
+
+  const updatedSizes = [...(prod.sizes || []), newSize];
+  if (state.demoMode) {
+    prod.sizes = updatedSizes;
+    state.locations.forEach((l) => {
+      if (!prod.stock[l.id]) prod.stock[l.id] = {};
+      if (prod.stock[l.id][newSize] === undefined) prod.stock[l.id][newSize] = 0;
+    });
+    populateFilterDropdowns();
+    renderAll();
+    showToast(`تمت إضافة المقاس ${newSize}`, 'success');
+  } else {
+    try {
+      await updateDoc(doc(db, 'products', productId), { sizes: updatedSizes });
+      showToast(`تمت إضافة المقاس ${newSize}`, 'success');
+    } catch (err) {
+      showToast('تعذر إضافة المقاس', 'error');
+    }
+  }
+}
+
+async function removeDynamicSize(productId, sizeToRemove) {
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod || (prod.sizes || []).length <= 1) {
+    showToast('يجب أن يحتوي المنتج على مقاس واحد على الأقل', 'warning');
+    return;
+  }
+  const updatedSizes = prod.sizes.filter((s) => s !== sizeToRemove);
+  if (state.demoMode) {
+    prod.sizes = updatedSizes;
+    populateFilterDropdowns();
+    renderAll();
+    showToast(`تم حذف المقاس ${sizeToRemove}`, 'info');
+  } else {
+    try {
+      await updateDoc(doc(db, 'products', productId), { sizes: updatedSizes });
+      showToast(`تم حذف المقاس ${sizeToRemove}`, 'info');
+    } catch (err) {
+      showToast('تعذر حذف المقاس', 'error');
+    }
+  }
+}
+
+async function saveOffer(productId) {
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+  const toggleEl = document.querySelector(`[data-offer-toggle="${productId}"]`);
+  const offerActive = toggleEl ? toggleEl.checked : false;
+  const offerPrice = parseFloat($(`offer-price-${productId}`).value) || prod.price;
+
+  if (state.demoMode) {
+    prod.offer_active = offerActive;
+    prod.offer_price = offerPrice;
+    addLog(`تحديث عرض ${prod.name}: ${offerActive ? offerPrice + ' د.ل' : 'إيقاف العرض'}`);
+    renderAll();
+    showToast('تم تحديث العرض بنجاح لجميع الفروع', 'success');
+  } else {
+    try {
+      await updateDoc(doc(db, 'products', productId), {
+        offer_active: offerActive,
+        offer_price: offerPrice
+      });
+      showToast('تم تحديث العرض في قاعدة البيانات', 'success');
+    } catch (err) {
+      showToast('تعذر تحديث العرض', 'error');
+    }
+  }
+}
+
+let pendingProductImage = '';
+
+function resetProductImagePreview() {
+  pendingProductImage = '';
+  if ($('prod-image-file')) $('prod-image-file').value = '';
+  if ($('prod-image-url')) $('prod-image-url').value = '';
+  if ($('prod-image-preview')) {
+    $('prod-image-preview').innerHTML = '<i data-lucide="image" class="w-6 h-6"></i>';
+    refreshIcons();
+  }
+}
+
+function setProductImagePreview(src) {
+  pendingProductImage = src || '';
+  const box = $('prod-image-preview');
+  if (!box) return;
+  if (pendingProductImage) {
+    box.innerHTML = `<img src="${escapeHtml(pendingProductImage)}" alt="معاينة" class="w-full h-full object-cover" />`;
+  } else {
+    box.innerHTML = '<i data-lucide="image" class="w-6 h-6"></i>';
+    refreshIcons();
+  }
+}
+
+function openEditProductModal(productId) {
+  if (!state.currentUser || state.currentUser.role !== 'super_admin') {
+    showToast('التعديل متاح للمدير العام فقط', 'warning');
+    return;
+  }
+  const prod = state.products.find((p) => p.id === productId);
+  if (!prod) return;
+
+  resetProductImagePreview();
+  $('product-modal-title').textContent = 'تعديل بيانات المنتج';
+  $('prod-id').value = prod.id;
+  $('prod-name').value = prod.name || '';
+  $('prod-sku').value = prod.sku || '';
+  $('prod-category').value = prod.category || 'ملابس';
+  $('prod-price').value = prod.price || 0;
+  $('prod-sizes').value = (prod.sizes || []).join(', ');
+  if (prod.image && prod.image.startsWith('http')) {
+    $('prod-image-url').value = prod.image;
+  }
+  setProductImagePreview(prod.image || '');
+  $('product-modal').classList.remove('hidden');
+}
+
+async function submitNewProduct(e) {
+  e.preventDefault();
+  const existingId = ($('prod-id').value || '').trim();
+  const name = $('prod-name').value.trim();
+  const sku = $('prod-sku').value.trim();
+  const category = $('prod-category').value;
+  const price = parseFloat($('prod-price').value) || 0;
+  const sizes = $('prod-sizes').value.split(',').map((s) => s.trim()).filter(Boolean);
+  const urlVal = ($('prod-image-url')?.value || '').trim();
+  const image = pendingProductImage || urlVal || '';
+
+  if (!name || !sku || sizes.length === 0) return;
+
+  const iconMap = { 'ملابس': 'shirt', 'أحذية': 'shoe', 'حقائب': 'bag', 'إكسسوارات': 'coat' };
+
+  if (existingId) {
+    if (!state.currentUser || state.currentUser.role !== 'super_admin') {
+      showToast('التعديل متاح للمدير العام فقط', 'warning');
+      return;
+    }
+    const prod = state.products.find((p) => p.id === existingId);
+    if (!prod) return;
+
+    const updatedStock = {};
+    state.locations.forEach((loc) => {
+      updatedStock[loc.id] = {};
+      sizes.forEach((s) => {
+        updatedStock[loc.id][s] = Number((prod.stock && prod.stock[loc.id] && prod.stock[loc.id][s]) || 0);
+      });
+    });
+
+    const updates = {
+      name,
+      sku,
+      category,
+      price,
+      image,
+      sizes,
+      icon: iconMap[category] || prod.icon || 'shirt',
+      stock: updatedStock
+    };
+
+    if (state.demoMode) {
+      Object.assign(prod, updates);
+      addLog(`تعديل بيانات المنتج: ${name} (${sku})`);
+      $('product-modal').classList.add('hidden');
+      $('product-form').reset();
+      $('prod-id').value = '';
+      resetProductImagePreview();
+      populateFilterDropdowns();
+      renderAll();
+      showToast('تم تحديث بيانات المنتج بنجاح', 'success');
+    } else {
+      try {
+        await updateDoc(doc(db, 'products', existingId), updates);
+        $('product-modal').classList.add('hidden');
+        $('product-form').reset();
+        $('prod-id').value = '';
+        resetProductImagePreview();
+        showToast('تم تحديث المنتج في Firestore', 'success');
+      } catch (err) {
+        showToast('تعذر تحديث المنتج', 'error');
+      }
+    }
+    return;
+  }
+
+  const stock = {};
+  state.locations.forEach((loc) => {
+    stock[loc.id] = {};
+    sizes.forEach((s) => {
+      stock[loc.id][s] = 0;
+    });
+  });
+
+  const newProd = {
+    name,
+    sku,
+    category,
+    price,
+    image,
+    sizes,
+    icon: iconMap[category] || 'shirt',
+    accent: 'from-brand-600 to-brand-900',
+    stock
+  };
+
+  if (state.demoMode) {
+    state.products.unshift({ id: 'prod_' + Date.now(), ...newProd });
+    addLog(`إضافة منتج جديد: ${name} (${sku})`);
+    $('product-modal').classList.add('hidden');
+    $('product-form').reset();
+    resetProductImagePreview();
+    populateFilterDropdowns();
+    renderAll();
+    showToast('تمت إضافة المنتج بنجاح', 'success');
+  } else {
+    try {
+      await addDoc(collection(db, 'products'), newProd);
+      $('product-modal').classList.add('hidden');
+      $('product-form').reset();
+      resetProductImagePreview();
+      showToast('تم حفظ المنتج الجديد في Firestore', 'success');
+    } catch (err) {
+      showToast('تعذر إضافة المنتج', 'error');
+    }
+  }
+}
+
+// ============================================================================
+// 8. التنقل والأحداث (Navigation & Event Listeners)
+// ============================================================================
+function switchTab(tabName) {
+  state.activeTab = tabName;
+  document.querySelectorAll('.tab-view').forEach((el) => el.classList.add('hidden'));
+  $(`tab-${tabName}`).classList.remove('hidden');
+
+  document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+    const isActive = btn.dataset.tab === tabName;
+    btn.classList.toggle('border-brand-600', isActive);
+    btn.classList.toggle('text-brand-600', isActive);
+    btn.classList.toggle('border-transparent', !isActive);
+    btn.classList.toggle('text-slate-600', !isActive);
+  });
+}
+
+function setupEventListeners() {
+  // Mode toggle
+  $('toggle-mode-btn').addEventListener('click', () => {
+    if (!state.demoMode) {
+      state.demoMode = true;
+      updateModeUI();
+      return;
+    }
+    if (!isFirebaseConfigured()) {
+      showToast('يرجى وضع مفاتيح firebaseConfig في ملف app.js أولاً للاتصال الفعلي', 'warning');
+      return;
+    }
+    state.demoMode = false;
+    initFirebaseIfNeeded();
+    updateModeUI();
+  });
+
+  // Login Form (Branch Name + <Branch>12345 Password)
+  const BRANCH_PASSWORDS = {
+    super_admin: ['مخزن فارس12345', 'المدير العام12345'],
+    manager_warehouse: ['المخزن الرئيسي12345', 'المخزن12345', 'مخزن12345'],
+    manager_branch1: ['حي الأندلس12345', 'فرع حي الأندلس12345', 'حي الاندلس12345', 'فرع حي الاندلس12345'],
+    staff: ['نوفلين12345', 'فرع نوفلين12345'],
+    manager_branch3: ['سوق جمعة 112345', 'فرع سوق جمعة 112345', 'سوق جمعة 1 12345'],
+    staff_branch4: ['سوق جمعة 212345', 'فرع سوق جمعة 212345', 'سوق جمعة 2 12345']
+  };
+
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const roleKey = $('login-branch').value;
+    const password = ($('login-password').value || '').trim();
+    const targetUser = DEMO_USERS[roleKey];
+    if (!targetUser) return;
+
+    if (state.demoMode) {
+      const normalize = (s) => s.replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim();
+      const validList = (BRANCH_PASSWORDS[roleKey] || []).map(normalize);
+      if (validList.includes(normalize(password))) {
+        $('login-password').value = '';
+        loginAsUser(targetUser);
+      } else {
+        showToast('كلمة المرور غير صحيحة! استخدم: اسم الفرع + 12345', 'error');
+      }
+      return;
+    }
+
+    try {
+      initFirebaseIfNeeded();
+      const cred = await signInWithEmailAndPassword(auth, targetUser.email, password);
+      const userSnap = await getDoc(doc(db, 'users', cred.user.uid));
+      const userData = userSnap.exists()
+        ? userSnap.data()
+        : { name: targetUser.name, role: targetUser.role, branch_id: targetUser.branch_id };
+      subscribeFirestoreRealtime();
+      $('login-password').value = '';
+      loginAsUser({ uid: cred.user.uid, email: targetUser.email, ...userData });
+    } catch (err) {
+      showToast('فشل تسجيل الدخول: تحقق من كلمة المرور', 'error');
+    }
+  });
+
+  // Logout
+  $('logout-btn').addEventListener('click', handleLogout);
+
+  // Main Tabs
+  document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Transfer Sub-tabs
+  document.querySelectorAll('.transfer-subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.transferSubTab = btn.dataset.transferSubtab;
+      document.querySelectorAll('.transfer-subtab-btn').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('bg-white', active);
+        b.classList.toggle('text-brand-600', active);
+        b.classList.toggle('shadow-sm', active);
+        b.classList.toggle('text-slate-600', !active);
+      });
+      renderTransfers();
+      refreshIcons();
+    });
+  });
+
+  // Admin Sub-tabs
+  document.querySelectorAll('.admin-subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.adminSubTab = btn.dataset.adminSubtab;
+      document.querySelectorAll('.admin-subtab-btn').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('bg-brand-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('bg-white', !active);
+        b.classList.toggle('border', !active);
+        b.classList.toggle('border-slate-200', !active);
+        b.classList.toggle('text-slate-700', !active);
+      });
+      renderAdminPanel();
+      refreshIcons();
+    });
+  });
+
+  // Inventory Filters
+  $('inv-search').addEventListener('input', () => { renderInventory(); refreshIcons(); });
+  $('inv-branch-filter').addEventListener('change', () => { renderInventory(); refreshIcons(); });
+  $('inv-size-filter').addEventListener('change', () => { renderInventory(); refreshIcons(); });
+
+  // Modal Close Buttons
+  document.querySelectorAll('.close-modal-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $(btn.dataset.modal).classList.add('hidden');
+    });
+  });
+
+  // Open Modals
+  $('open-new-transfer-btn').addEventListener('click', () => openTransferModal());
+  $('open-add-product-btn').addEventListener('click', () => {
+    $('product-modal-title').textContent = 'إضافة منتج جديد';
+    $('prod-id').value = '';
+    $('product-form').reset();
+    resetProductImagePreview();
+    $('product-modal').classList.remove('hidden');
+  });
+
+  $('prod-image-file').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 320;
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        setProductImagePreview(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $('prod-image-url').addEventListener('input', (e) => {
+    const val = e.target.value.trim();
+    if (val) setProductImagePreview(val);
+    else if (!($('prod-image-file').files && $('prod-image-file').files.length)) setProductImagePreview('');
+  });
+
+  $('clear-prod-image-btn').addEventListener('click', resetProductImagePreview);
+
+  // Modal Forms & Hints
+  $('reserve-branch').addEventListener('change', updateReserveHint);
+  $('reserve-size').addEventListener('change', updateReserveHint);
+  $('reserve-form').addEventListener('submit', submitReservation);
+
+  $('transfer-product-select').addEventListener('change', syncTransferSizes);
+  $('transfer-from-branch').addEventListener('change', updateTransferHint);
+  $('transfer-size').addEventListener('change', updateTransferHint);
+  $('transfer-form').addEventListener('submit', submitTransferRequest);
+
+  $('product-form').addEventListener('submit', submitNewProduct);
+
+  // Global Event Delegation for Dynamic Buttons & Stock Inputs
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    const id = btn.dataset.id;
+
+    if (action === 'open-reserve') openReserveModal(id);
+    else if (action === 'open-transfer') openTransferModal(id);
+    else if (action === 'req-status') updateRequestStatus(id, btn.dataset.status);
+    else if (action === 'req-complete') completeTransferRequest(id);
+    else if (action === 'add-size') addDynamicSize(id);
+    else if (action === 'remove-size') removeDynamicSize(id, btn.dataset.size);
+    else if (action === 'release-reservation') releaseReservation(id);
+    else if (action === 'edit-product') openEditProductModal(id);
+  });
+
+  document.addEventListener('change', (e) => {
+    const input = e.target.closest('[data-stock-input]');
+    if (input) {
+      updateStockCell(input.dataset.product, input.dataset.branch, input.dataset.size, input.value);
+    }
+  });
+}
+
+// ============================================================================
+// 9. نقطة البداية (Bootstrap)
+// ============================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  seedDemoData();
+  initFirebaseIfNeeded();
+  updateModeUI();
+  setupEventListeners();
+  refreshIcons();
+
+  if (!state.demoMode && auth) {
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        const userData = snap.exists() ? snap.data() : { name: user.email, role: 'staff', branch_id: 'branch_1' };
+        subscribeFirestoreRealtime();
+        loginAsUser({ uid: user.uid, email: user.email, ...userData });
+      }
+    });
+  }
+});
+
+  </script>
+</body>
+</html>
